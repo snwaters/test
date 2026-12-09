@@ -7,7 +7,7 @@ rem start /wait powershell.exe -Command "Invoke-WebRequest -Uri https://raw.gith
 start /wait powershell.exe -Command "Invoke-WebRequest -Uri https://raw.githubusercontent.com/snwaters/test/refs/heads/main/ScriptPart4.ps1 -OutFile C:\osdcloud\Scripts\SetupComplete\ScriptPart4.ps1
 echo Continuing to part 4 after reboot...
        rem reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce" /v "MyScriptPart4" /t REG_SZ /d "C:\osdcloud\Scripts\SetupComplete\ScriptPart4.bat" /f
-reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce" /v "MyScriptPart4" /t REG_SZ /d "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\osdcloud\Scripts\SetupComplete\ScriptPart4.ps1\" /f
+reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce" /v "MyScriptPart4" /t REG_SZ /d "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\osdcloud\Scripts\SetupComplete\ScriptPart4.ps1\"
 
 del C:\osdcloud\Scripts\Shutdown\create_unattended.ps1
 shutdown /r /f /t 0

@@ -1,5 +1,5 @@
 # 1. Run Windows Update Script
-Write-Host "[13/13] Executing Windows Update script..." -ForegroundColor Yellow
+Write-Host "[1/1] Executing Windows Update script..." -ForegroundColor Yellow
 $updateScript = "C:\osdcloud\Scripts\SetupComplete\Windows_update.ps1"
 if (Test-Path -Path $updateScript) {
     & $updateScript

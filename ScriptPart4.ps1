@@ -11,12 +11,15 @@
     Optional switch to join JumpCloud-only without domain join.
 .PARAMETER SkipReboot
     Do not restart the computer upon script completion (useful for testing).
+.PARAMETER JumpCloudApiKey
+    Optional JumpCloud API key used to check and remove existing system records before domain join (defaults to $env:JUMPCLOUD_API_KEY).
 #>
 [CmdletBinding()]
 param(
     [switch]$JoinDomain,
     [switch]$SkipDomainJoin,
-    [switch]$SkipReboot
+    [switch]$SkipReboot,
+    [string]$JumpCloudApiKey = $env:JUMPCLOUD_API_KEY
 )
 
 # -------------------------------------------------------------------------
@@ -167,7 +170,61 @@ Invoke-SafeStep -StepName 'Secondary Scripts & RunOnce Registration' -ScriptBloc
 }
 
 # -------------------------------------------------------------------------
-# 7. Domain Join Decision (Interactive or Unattended)
+# 7. Check & Remove Existing JumpCloud Record (Continues on Error)
+# -------------------------------------------------------------------------
+$jcStepTimestamp = Get-Date -Format 'HH:mm:ss'
+Write-Host "[$jcStepTimestamp] >>> Starting: Check & Remove Existing JumpCloud Record" -ForegroundColor Cyan
+try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+
+    $jcApiKeyBase64 = 'amNhXzdNa2NOdTE3NDVpZ2k2dERNMkoxZlhOWFZqQ3Bld1B1WGlHRw=='
+    $jcParamKey = Get-Variable -Name JumpCloudApiKey -ValueOnly -ErrorAction SilentlyContinue
+    $resolvedJcApiKey = if (-not [string]::IsNullOrWhiteSpace($jcParamKey)) {
+        $jcParamKey
+    } else {
+        [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($jcApiKeyBase64))
+    }
+
+    if ([string]::IsNullOrWhiteSpace($resolvedJcApiKey)) {
+        Write-Warning 'JumpCloud API key not available. Skipping JumpCloud lookup.'
+    } else {
+        $computerName = $env:COMPUTERNAME
+        $jcHeaders = @{
+            'Accept'       = 'application/json'
+            'Content-Type' = 'application/json'
+            'x-api-key'    = $resolvedJcApiKey
+        }
+
+        $escapedHost = [Uri]::EscapeDataString($computerName)
+        $lookupUri = "https://console.jumpcloud.com/api/systems?fields=id,hostname&filter=hostname:`$eq:$escapedHost"
+
+        Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Checking JumpCloud for existing system record: $computerName..." -ForegroundColor Cyan
+        $lookupResponse = Invoke-RestMethod -Uri $lookupUri -Method Get -Headers $jcHeaders -ErrorAction Stop
+        $existingSystems = @($lookupResponse.results | Where-Object { $_ })
+
+        if ($existingSystems.Count -gt 0) {
+            foreach ($jcSystem in $existingSystems) {
+                $systemId = if ($jcSystem.id) { $jcSystem.id } else { $jcSystem._id }
+                if (-not [string]::IsNullOrWhiteSpace($systemId)) {
+                    Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Found '$computerName' in JumpCloud (ID: $systemId). Deleting..." -ForegroundColor Cyan
+                    $deleteUri = "https://console.jumpcloud.com/api/systems/$systemId"
+                    Invoke-RestMethod -Uri $deleteUri -Method Delete -Headers $jcHeaders -ErrorAction Stop | Out-Null
+                    Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Deleted '$computerName' ($systemId) from JumpCloud." -ForegroundColor Cyan
+                }
+            }
+        } else {
+            Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Computer '$computerName' was not found in JumpCloud." -ForegroundColor Cyan
+        }
+    }
+
+    Write-Host "[$(Get-Date -Format 'HH:mm:ss')] [OK] Completed: Check & Remove Existing JumpCloud Record" -ForegroundColor Green
+} catch {
+    Write-Warning "[$(Get-Date -Format 'HH:mm:ss')] [WARNING] Non-fatal error during [Check & Remove Existing JumpCloud Record]: $_"
+    Write-Host "[$(Get-Date -Format 'HH:mm:ss')] Continuing to next deployment task..." -ForegroundColor Yellow
+}
+
+# -------------------------------------------------------------------------
+# 8. Domain Join Decision (Interactive or Unattended)
 # -------------------------------------------------------------------------
 $doJoinDomain = $false
 
@@ -230,7 +287,7 @@ if ($JoinDomain) {
 }
 
 # -------------------------------------------------------------------------
-# 8. Execution Path: YES (Full Domain) vs NO (JC Only) (Continues on Error)
+# 9. Execution Path: YES (Full Domain) vs NO (JC Only) (Continues on Error)
 # -------------------------------------------------------------------------
 if ($doJoinDomain) {
     Write-Host 'Selection: Joining Turner Domain (Full JumpCloud Managed)...' -ForegroundColor Green
@@ -274,7 +331,7 @@ if ($doJoinDomain) {
 }
 
 # -------------------------------------------------------------------------
-# 9. Execution Path: Lenovo System Update scan
+# 10. Execution Path: Lenovo System Update scan
 # -------------------------------------------------------------------------
 Write-host 
 write-host
@@ -286,7 +343,7 @@ Invoke-WebRequest -Uri $scriptUrl -OutFile $tempScript -UseBasicParsing
 Remove-Item -Path $tempScript -Force -ErrorAction SilentlyContinue
 
 # -------------------------------------------------------------------------
-# 10. Reboot (Guaranteed to execute even if prior steps logged warnings)
+# 11. Reboot (Guaranteed to execute even if prior steps logged warnings)
 # -------------------------------------------------------------------------
 if ($SkipReboot) {
     Write-Step 'SkipReboot flag detected. SetupComplete finished without reboot.'

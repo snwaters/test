@@ -276,7 +276,9 @@ if ($doJoinDomain) {
 # -------------------------------------------------------------------------
 # 9. Execution Path: Lenovo System Update scan
 # -------------------------------------------------------------------------
-
+Write-host 
+write-host
+Write-Host 'Running Lenovo System Update Check.' -ForegroundColor Green
 $scriptUrl = "https://raw.githubusercontent.com/snwaters/test/refs/heads/main/lsu.ps1"
 $tempScript = Join-Path $env:TEMP "lsu.ps1"
 Invoke-WebRequest -Uri $scriptUrl -OutFile $tempScript -UseBasicParsing

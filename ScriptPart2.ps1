@@ -75,18 +75,18 @@ try {
 #>
 
 # 6. Check computer name prefix and rename if needed
-Write-Host "[6/14] Checking computer name prefix..." -ForegroundColor Yellow
-if ($env:COMPUTERNAME -notlike 'C*') {
-    $renameScript = "C:\osdcloud\Scripts\SetupComplete\rename_computer.ps1"
-    if (Test-Path -Path $renameScript) {
-        Write-Host " -> Computer name '$env:COMPUTERNAME' does not start with 'C'. Running rename_computer.ps1..." -ForegroundColor Cyan
-        & $renameScript
-    } else {
-        Write-Warning "Rename script not found: $renameScript"
-    }
-} else {
-    Write-Host " -> Computer name '$env:COMPUTERNAME' already starts with 'C'. Skipping rename." -ForegroundColor Gray
-}
+#Write-Host "[6/14] Checking computer name prefix..." -ForegroundColor Yellow
+#if ($env:COMPUTERNAME -notlike 'C*') {
+#    $renameScript = "C:\osdcloud\Scripts\SetupComplete\rename_computer.ps1"
+#    if (Test-Path -Path $renameScript) {
+#        Write-Host " -> Computer name '$env:COMPUTERNAME' does not start with 'C'. Running rename_computer.ps1..." -ForegroundColor Cyan
+#        & $renameScript
+#    } else {
+#        Write-Warning "Rename script not found: $renameScript"
+#    }
+#} else {
+#    Write-Host " -> Computer name '$env:COMPUTERNAME' already starts with 'C'. Skipping rename." -ForegroundColor Gray
+#}
 
 # 7. Enable Hyper-V Feature
 Write-Host "[7/14] Enabling Microsoft-Hyper-V feature..." -ForegroundColor Yellow
